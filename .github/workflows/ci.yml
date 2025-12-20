@@ -1,0 +1,51 @@
+name: CI - Build & Test Contracts
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+env:
+  DOTNET_VERSION: '9.0.x'
+
+jobs:
+  build:
+    name: Build & Validate
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Check for breaking changes (info only)
+        run: |
+          echo "📦 Contracts built successfully"
+          echo "📋 Event contracts in this package:"
+          find . -name "*.cs" -path "*/Events/*" -exec basename {} \; | sort | uniq
+        continue-on-error: true
+
+  validate-docs:
+    name: Validate Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check documentation
+        run: |
+          echo "📄 Checking documentation..."
+          test -f README.md && echo "✅ README.md exists"
+
